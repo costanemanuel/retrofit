@@ -393,7 +393,7 @@ async function finish(target) {
         <p class="lead">
           <template v-if="sampleAdded">Your sample wardrobe is ready: {{ sampleAdded }} pieces, marked SAMPLE. Add your own clothes whenever you like, then remove the samples from your wardrobe.</template>
           <template v-else>{{ pieces ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} in your wardrobe.` : 'Add pieces whenever you like.' }}</template>
-          Ask your stylist for a first outfit — it already knows your style and your clothes.
+          Ask your stylist for a first outfit — it already knows {{ style ? 'your style and your clothes' : 'your clothes' }}.
         </p>
         <button class="primary" type="button" :disabled="saving" @click="finish('/stylist')">Ask the stylist for an outfit</button>
         <button class="ghost" type="button" :disabled="saving" @click="finish('/wardrobe')">Go to my wardrobe</button>
@@ -537,7 +537,7 @@ async function finish(target) {
 .swatch { width: 15px; height: 15px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.12); }
 .dup { align-self: flex-start; margin-top: 4px; padding: 3px 9px; border-radius: 999px; background: rgba(154, 52, 38, 0.1); color: #9a3426; font-size: 11.5px; font-weight: 600; }
 .result-actions { grid-column: 1 / -1; display: flex; gap: 8px; }
-.small { flex: 1; min-height: 42px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 12px !important; }
+button.small { flex: 1; min-height: 42px !important; padding: 0 12px !important; font-size: 12px !important; border-radius: 12px !important; }
 
 .added { display: flex; flex-direction: column; gap: 10px; }
 .added .label { margin: 4px 0 0; }
