@@ -77,6 +77,8 @@ const router = createRouter({
 
     // Onboarding: ghidul de bun venit, o singură dată, pentru conturile noi (aceeași pagină pe PC și pe telefon)
     { path: '/welcome', name: 'welcome', component: () => import('@/views/OnboardingView.vue'), meta: { requiresAuth: true, bare: true } },
+    // „Add pieces”: același ecran ca pasul cu primele piese din ghid (o poză per piesă, sau mai multe piese într-o poză)
+    { path: '/add-pieces', name: 'add-pieces', component: () => import('@/views/OnboardingView.vue'), meta: { requiresAuth: true, bare: true } },
 
     // Confidențialitate: aceeași pagină pe PC și pe telefon
     { path: '/privacy', name: 'privacy', component: () => import('@/views/PrivacyView.vue') },

@@ -441,6 +441,35 @@ const fetchWardrobe = async ({ silent = false } = {}) => {
   }
 }
 
+// --- Garderoba demo (piese marcate SAMPLE) ---
+const sampleCount = computed(() => wardrobeItems.value.filter((i) => i.sample).length)
+const sampleBusy = ref(false)
+const addSample = async () => {
+  sampleBusy.value = true
+  try {
+    const res = await wardrobeApi.addSample()
+    await fetchWardrobe({ silent: true })
+    triggerToast(`Sample wardrobe added: ${res.added} pieces.`)
+  } catch (err) {
+    deleteError.value = err.message || 'Could not add the sample wardrobe.'
+  } finally {
+    sampleBusy.value = false
+  }
+}
+const removeSamples = async () => {
+  if (!window.confirm(`Remove the ${sampleCount.value} pieces marked SAMPLE? Your own pieces stay.`)) return
+  sampleBusy.value = true
+  try {
+    const res = await wardrobeApi.removeSample()
+    await fetchWardrobe({ silent: true })
+    triggerToast(`${res.removed} sample pieces removed.`)
+  } catch (err) {
+    deleteError.value = err.message || 'Could not remove the sample pieces.'
+  } finally {
+    sampleBusy.value = false
+  }
+}
+
 const categoryCounts = computed(() => {
   const counts = { ALL: wardrobeItems.value.length }
   for (const cat of selectableCategories) counts[cat] = 0
@@ -828,6 +857,7 @@ onUnmounted(() => {
         <RouterLink to="/insights" class="stylist-cta-btn">INSIGHTS</RouterLink>
         <RouterLink to="/recreate" class="stylist-cta-btn">RECREATE A LOOK</RouterLink>
         <button type="button" class="stylist-cta-btn scan-cta" @click="startScanFromHero">&#10022; SCAN A PIECE WITH AI</button>
+        <RouterLink to="/add-pieces" class="stylist-cta-btn">ADD SEVERAL AT ONCE</RouterLink>
         <button type="button" class="add-piece-btn" @click="openCreateForm">+ ADD GARMENT</button>
       </div>
     </header>
@@ -929,6 +959,18 @@ onUnmounted(() => {
 
     <!-- Lista de piese -->
     <main class="wardrobe-container">
+      <!-- garderoba demo: se vede clar și se scoate dintr-o apăsare -->
+      <div v-if="sampleCount" class="sample-banner">
+        <div>
+          <p class="sample-title">You're trying the sample wardrobe</p>
+          <p class="sample-sub">{{ sampleCount }} pieces are marked SAMPLE. Add your own clothes, then remove them with one click.</p>
+        </div>
+        <div class="sample-actions">
+          <RouterLink to="/add-pieces" class="add-piece-btn">ADD MY CLOTHES</RouterLink>
+          <button type="button" class="sample-remove" :disabled="sampleBusy" @click="removeSamples">{{ sampleBusy ? 'REMOVING…' : 'REMOVE SAMPLES' }}</button>
+        </div>
+      </div>
+
       <div class="section-divider">
         <span class="divider-title">
           {{ selectedCategory === 'ALL' ? 'All archived garments' : selectedCategory + ' collection' }}
@@ -947,9 +989,12 @@ onUnmounted(() => {
       <div v-else-if="wardrobeItems.length === 0 && !loadError" class="empty-state">
         <h3 class="empty-title">Your archive is empty</h3>
         <p class="empty-desc">
-          Add your first piece and the Stylist will start building outfits from your own wardrobe.
+          Add your clothes (several in one photo works too), or explore RetroFIT first with a sample wardrobe of 26 classic pieces.
         </p>
-        <button type="button" class="add-piece-btn" @click="openCreateForm">+ ADD YOUR FIRST GARMENT</button>
+        <div class="empty-actions">
+          <RouterLink to="/add-pieces" class="add-piece-btn">+ ADD MY CLOTHES</RouterLink>
+          <button type="button" class="sample-remove" :disabled="sampleBusy" @click="addSample">{{ sampleBusy ? 'ADDING…' : 'TRY A SAMPLE WARDROBE' }}</button>
+        </div>
       </div>
 
       <div v-else-if="visibleItems.length === 0 && hasActiveFilters" class="empty-state">
@@ -975,6 +1020,7 @@ onUnmounted(() => {
       <div class="card-top">
         <span class="card-category">{{ itemCategory(item) }}</span>
         <div style="display: flex; gap: 0.4rem; align-items: center;">
+           <span v-if="item.sample" class="card-season sample-badge">Sample</span>
            <span v-if="item.inLaundry" class="card-season laundry-badge">In the laundry</span>
            <span class="card-season">
               {{ wearCounts[item.id] ? `Worn ${wearCounts[item.id]}×` : 'Unworn' }}
@@ -2565,6 +2611,40 @@ onUnmounted(() => {
   .sort-field select {
     width: 100%;
   }
+}
+
+/* garderoba demo */
+.sample-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  margin: 0 0 1.5rem;
+  padding: 1.1rem 1.4rem;
+  border: 1px dashed rgba(27, 45, 30, 0.3);
+  border-radius: 1rem;
+  background: rgba(229, 201, 155, 0.16);
+}
+.sample-title { margin: 0 0 0.25rem; font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 1.15rem; color: #1b2d1e; }
+.sample-sub { margin: 0; font-size: 0.9rem; color: #5c5244; }
+.sample-actions, .empty-actions { display: flex; gap: 0.75rem; flex-wrap: wrap; justify-content: center; }
+.sample-actions .add-piece-btn, .empty-actions .add-piece-btn { text-decoration: none; display: inline-flex; align-items: center; }
+.sample-remove {
+  padding: 0.75rem 1.4rem;
+  border: 1px solid rgba(27, 45, 30, 0.3);
+  border-radius: 999px;
+  background: transparent;
+  color: #1b2d1e;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+}
+.sample-remove:disabled { opacity: 0.6; cursor: default; }
+.sample-badge { background: #1b2d1e !important; color: #e5c99b !important; }
+@media (max-width: 760px) {
+  .sample-banner { flex-direction: column; align-items: stretch; }
 }
 </style>
 

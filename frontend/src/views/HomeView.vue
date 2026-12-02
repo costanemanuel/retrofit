@@ -7,7 +7,7 @@ import { onMounted, ref } from 'vue'
 import { RouterLink, useRouter } from 'vue-router'
 import AppIcon from '@/components/app/AppIcon.vue'
 import GarmentTile from '@/components/app/GarmentTile.vue'
-import { todayApi } from '@/api'
+import { todayApi, wardrobeApi } from '@/api'
 import { photo } from '@/lib/assets'
 import { photoUrl } from '@/lib/photo'
 import { currentPosition, savedPlace } from '@/lib/location'
@@ -58,6 +58,9 @@ async function knownPlace() {
 
 async function loadToday() {
   try {
+    // garderobă goală → îi arătăm cum începe (hainele lui sau garderoba demo), nu o ținută care nu există
+    const list = await wardrobeApi.list().catch(() => null)
+    if (list && list.length === 0) { todayState.value = 'empty'; return }
     const place = await knownPlace()
     if (!place) { todayState.value = 'noplace'; return }
     const weather = await todayWeather(place.lat, place.lon)
@@ -65,6 +68,20 @@ async function loadToday() {
     todayState.value = 'ready'
   } catch {
     todayState.value = 'error'
+  }
+}
+
+const sampleBusy = ref(false)
+async function trySample() {
+  sampleBusy.value = true
+  try {
+    await wardrobeApi.addSample()
+    todayState.value = 'loading'
+    await loadToday()
+  } catch {
+    router.push('/wardrobe')
+  } finally {
+    sampleBusy.value = false
   }
 }
 
@@ -86,7 +103,18 @@ onMounted(() => {
     </header>
 
     <!-- ținuta de azi -->
-    <RouterLink to="/today" class="green-card today-card">
+    <!-- garderobă goală: două feluri de a începe -->
+    <section v-if="todayState === 'empty'" class="green-card today-card">
+      <p class="kicker light">Let's get you dressed</p>
+      <p class="start-title">Your wardrobe is empty.</p>
+      <p class="today-text">Photograph your clothes (several in one photo works too), or explore RetroFIT right now with a sample wardrobe.</p>
+      <div class="start-actions">
+        <button class="gold-btn" type="button" :disabled="sampleBusy" @click="trySample">{{ sampleBusy ? 'Adding…' : 'Try a sample wardrobe' }}</button>
+        <button class="start-link" type="button" @click="router.push('/add-pieces')">Add my clothes</button>
+      </div>
+    </section>
+
+    <RouterLink v-else to="/today" class="green-card today-card">
       <div class="today-top">
         <p class="kicker light">Today’s outfit</p>
         <span v-if="todayState === 'ready' && today?.weather" class="today-weather">
@@ -192,6 +220,10 @@ onMounted(() => {
 
 .today-card { display: flex; flex-direction: column; gap: 14px; color: #fff8ec; text-decoration: none; transition: transform 0.15s; }
 .today-card:active { transform: scale(0.99); }
+.start-title { margin: 0; font-family: var(--serif); font-style: italic; font-weight: 600; font-size: 26px; line-height: 1.2; color: #fff8ec; }
+.start-actions { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
+.start-actions .gold-btn { width: 100%; margin: 0; }
+.start-link { height: 44px; border: 1px solid rgba(229, 201, 155, 0.5); border-radius: 999px; background: transparent; color: var(--gold-light); font: inherit; font-weight: 600; font-size: 12.5px; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; }
 .today-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .today-weather { display: flex; align-items: baseline; gap: 8px; }
 .today-temp { font-family: var(--serif); font-size: 30px; line-height: 1; color: #fff8ec; }

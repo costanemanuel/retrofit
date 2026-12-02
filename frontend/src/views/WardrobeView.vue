@@ -62,6 +62,39 @@ const filtered = computed(() => {
 // Doar categoriile pe care le ai, în ordinea din formular
 const ownedCategories = computed(() => CATEGORIES.filter((c) => items.value.some((i) => itemCategory(i) === c.value)))
 
+// --- Garderoba demo (piese marcate SAMPLE) ---
+const sampleCount = computed(() => items.value.filter((i) => i.sample).length)
+const sampleBusy = ref(false)
+async function addSample() {
+  sampleBusy.value = true
+  try {
+    await wardrobeApi.addSample()
+    await load()
+  } catch (e) {
+    alertDialog({ title: 'Could not add the sample wardrobe', message: e.message || 'Try again.' })
+  } finally {
+    sampleBusy.value = false
+  }
+}
+async function removeSamples() {
+  const ok = await confirmDialog({
+    title: 'Remove sample pieces?',
+    message: `The ${sampleCount.value} pieces marked SAMPLE will be removed. Your own pieces stay.`,
+    confirmLabel: 'Remove samples',
+    danger: true
+  })
+  if (!ok) return
+  sampleBusy.value = true
+  try {
+    await wardrobeApi.removeSample()
+    await load()
+  } catch (e) {
+    alertDialog({ title: 'Could not remove the samples', message: e.message || 'Try again.' })
+  } finally {
+    sampleBusy.value = false
+  }
+}
+
 async function remove(item) {
   const ok = await confirmDialog({
     title: 'Delete piece?',
@@ -96,7 +129,7 @@ async function remove(item) {
         <button class="gold-btn" type="button" @click="router.push('/item/new')">
           <AppIcon name="plus" :size="17" />Add piece
         </button>
-        <button class="hero-link gold" type="button" @click="router.push({ path: '/item/new', query: { scan: '1' } })">
+        <button class="hero-link gold" type="button" @click="router.push('/add-pieces')">
           <AppIcon name="sparkle" :size="17" />Scan with AI
         </button>
       </div>
@@ -147,6 +180,18 @@ async function remove(item) {
       </button>
     </div>
 
+    <!-- garderoba demo: se vede clar și se scoate dintr-o apăsare -->
+    <div v-if="sampleCount" class="sample-banner">
+      <div class="sample-text">
+        <span class="sample-title">You're trying the sample wardrobe</span>
+        <span class="sample-sub">{{ sampleCount }} pieces are marked SAMPLE. Add your own clothes, then remove them.</span>
+      </div>
+      <div class="sample-actions">
+        <button class="sample-add" type="button" @click="router.push('/add-pieces')">Add mine</button>
+        <button class="sample-remove" type="button" :disabled="sampleBusy" @click="removeSamples">{{ sampleBusy ? 'Removing…' : 'Remove samples' }}</button>
+      </div>
+    </div>
+
     <p v-if="error" class="error-text">{{ error }}</p>
     <div v-if="loading" class="spinner"></div>
 
@@ -159,6 +204,7 @@ async function remove(item) {
             <span class="card-details">{{ itemDetails(item) || categoryLabel(itemCategory(item)) }}</span>
             <span v-if="item.inLaundry" class="laundry">In the laundry</span>
           </span>
+          <span v-if="item.sample" class="sample-tag">Sample</span>
         </RouterLink>
         <button class="delete" type="button" aria-label="Delete" @click="remove(item)">
           <AppIcon name="trash" :size="16" />
@@ -170,11 +216,17 @@ async function remove(item) {
       <AppIcon name="hanger" :size="44" color="var(--muted)" />
       <h2 class="title-md">{{ items.length ? 'Nothing matches' : 'Your wardrobe is empty' }}</h2>
       <p class="hint">
-        {{ items.length ? 'Try another search or clear the filters.' : 'Add the pieces you own. The stylist uses them to build your outfits.' }}
+        {{ items.length ? 'Try another search or clear the filters.' : 'Photograph your clothes (several at once works too), or explore RetroFIT with a sample wardrobe first.' }}
       </p>
-      <button v-if="!items.length" class="btn btn-primary" type="button" @click="router.push('/item/new')">
-        <AppIcon name="plus" :size="18" />Add your first piece
-      </button>
+      <template v-if="!items.length">
+        <button class="btn btn-primary" type="button" @click="router.push('/add-pieces')">
+          <AppIcon name="camera" :size="18" />Add your clothes
+        </button>
+        <button class="btn empty-sample" type="button" :disabled="sampleBusy" @click="addSample">
+          {{ sampleBusy ? 'Adding…' : 'Or try a sample wardrobe' }}
+        </button>
+        <p class="hint small">26 classic pieces, marked SAMPLE. Remove them with one tap.</p>
+      </template>
     </div>
   </div>
 </template>
@@ -193,6 +245,7 @@ async function remove(item) {
   padding: 2px var(--page-x) 6px;
   overflow-x: auto;
   scroll-snap-type: x proximity;
+  scroll-padding-inline: var(--page-x); /* primul card nu se mai lipește de marginea ecranului */
   scrollbar-width: none;
 }
 .tools::-webkit-scrollbar { display: none; }
@@ -270,5 +323,44 @@ async function remove(item) {
   .card:hover .delete { display: grid; }
   .card-link:hover :deep(.tile) { box-shadow: 0 10px 24px rgba(58, 46, 28, 0.14); }
   .card-link :deep(.tile) { transition: box-shadow 0.2s; }
+}
+
+/* garderoba demo */
+.card-link { position: relative; }
+.sample-tag {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(27, 45, 30, 0.88);
+  color: var(--gold-light);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+.sample-banner {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 20px;
+  border: 1px dashed rgba(27, 45, 30, 0.3);
+  background: rgba(229, 201, 155, 0.18);
+}
+.sample-text { display: flex; flex-direction: column; gap: 3px; }
+.sample-title { font-family: var(--serif); font-weight: 600; font-size: 16px; color: var(--ink); }
+.sample-sub { font-size: 13px; line-height: 1.4; color: var(--text); }
+.sample-actions { display: flex; gap: 10px; }
+.sample-actions button { flex: 1; height: 42px; border-radius: 999px; font: inherit; font-weight: 600; font-size: 12px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; }
+.sample-add { border: 0; background: var(--ink); color: #f4eee4; }
+.sample-remove { border: 1px solid rgba(27, 45, 30, 0.25); background: transparent; color: var(--ink); }
+.empty-sample { background: transparent; border: 1px solid rgba(27, 45, 30, 0.25); color: var(--ink); }
+.hint.small { font-size: 12.5px; }
+@media (min-width: 821px) {
+  .sample-banner { flex-direction: row; align-items: center; }
+  .sample-actions { flex-shrink: 0; }
+  .sample-actions button { padding: 0 20px; }
 }
 </style>

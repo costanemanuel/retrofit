@@ -46,6 +46,9 @@ public class WardrobeItem {
     /** „In the laundry”: piesa e la spălat → Today nu o propune până o marchezi înapoi. */
     private Boolean inLaundry;
 
+    /** Piesă din garderoba demo („Try a sample wardrobe”): se vede cu eticheta SAMPLE și se șterge dintr-o apăsare. */
+    private Boolean sample;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
 
@@ -83,6 +86,8 @@ public class WardrobeItem {
     public Double getPrice() { return price; }
     public Boolean getInLaundry() { return Boolean.TRUE.equals(inLaundry); }
     public void setInLaundry(Boolean inLaundry) { this.inLaundry = inLaundry; }
+    public Boolean getSample() { return Boolean.TRUE.equals(sample); }
+    public void setSample(Boolean sample) { this.sample = sample; }
     public void setPrice(Double price) { this.price = price; }
     public void setNotes(String notes) { this.notes = notes; }
 

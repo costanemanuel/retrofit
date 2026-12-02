@@ -38,7 +38,11 @@ export const wardrobeApi = {
   scan: (photo) => http.post('/api/wardrobe/scan', photo),
   // „In the laundry”: piesa la spălat nu apare în Today; clearLaundry = „All clean”
   setLaundry: async (id, inLaundry) => remember(await http.put(`/api/wardrobe/${id}/laundry`, { inLaundry })),
-  clearLaundry: () => http.post('/api/wardrobe/laundry/clear', {})
+  clearLaundry: () => http.post('/api/wardrobe/laundry/clear', {}),
+  // Pornire rapidă: garderoba demo (piese marcate SAMPLE) și mai multe piese dintr-o singură poză
+  addSample: () => http.post('/api/wardrobe/sample', {}),
+  removeSample: () => http.del('/api/wardrobe/sample'),
+  scanMany: (photo) => http.post('/api/wardrobe/scan-many', photo)
 }
 
 // "Should I buy it?": poza din magazin → AI recunoaște piesa → backend-ul o compară cu garderoba ta

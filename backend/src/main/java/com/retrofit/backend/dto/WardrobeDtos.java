@@ -36,6 +36,14 @@ public final class WardrobeDtos {
     public record ScanResult(String name, String category, List<String> colors, String fabric, String pattern,
                              String fit, List<String> seasons, String notes) {}
 
+    /**
+     * O piesă găsită de „Add several at once” într-o poză cu mai multe haine.
+     * box = unde e piesa în poză: [sus, stânga, jos, dreapta], de la 0 la 1000 (null dacă AI-ul nu știe);
+     * aplicația o folosește ca să decupeze poza fiecărei piese.
+     */
+    public record QuickPiece(String name, String category, String color, String fabric, String pattern,
+                             String fit, String season, List<Integer> box) {}
+
     /** Ce trimite jurnalul de ținute când salvezi o ținută. */
     public record OutfitRequest(
             @Size(max = 120) String title,

@@ -147,3 +147,44 @@ export function captureFrame(video) {
     canvas.toBlob((blob) => resolve({ uri: URL.createObjectURL(blob), mimeType: 'image/jpeg', data: dataUrl.split(',')[1] }), 'image/jpeg', 0.85)
   })
 }
+
+/**
+ * Decupează o piesă dintr-o poză cu mai multe haine („Add several at once”).
+ * box = [sus, stânga, jos, dreapta] de la 0 la 1000, cum îl dă AI-ul. Lasă puțin spațiu în jur
+ * și pune piesa pe un pătrat alb, ca în garderobă. Întoarce { uri, mimeType, data } ca o poză aleasă.
+ */
+export function cropPhoto(photo, box) {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    img.onload = () => {
+      const W = img.naturalWidth
+      const H = img.naturalHeight
+      let [top, left, bottom, right] = box.map((v) => v / 1000)
+      const padX = (right - left) * 0.08
+      const padY = (bottom - top) * 0.08
+      left = Math.max(0, left - padX)
+      right = Math.min(1, right + padX)
+      top = Math.max(0, top - padY)
+      bottom = Math.min(1, bottom + padY)
+      const sx = left * W
+      const sy = top * H
+      const sw = Math.max(1, (right - left) * W)
+      const sh = Math.max(1, (bottom - top) * H)
+      const side = Math.min(1000, Math.round(Math.max(sw, sh)))
+      const scale = side / Math.max(sw, sh)
+      const canvas = document.createElement('canvas')
+      canvas.width = side
+      canvas.height = side
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, side, side)
+      const dw = sw * scale
+      const dh = sh * scale
+      ctx.drawImage(img, sx, sy, sw, sh, (side - dw) / 2, (side - dh) / 2, dw, dh)
+      const dataUrl = canvas.toDataURL('image/jpeg', 0.88)
+      canvas.toBlob((blob) => resolve({ uri: URL.createObjectURL(blob), mimeType: 'image/jpeg', data: dataUrl.split(',')[1] }), 'image/jpeg', 0.88)
+    }
+    img.onerror = () => reject(new Error('Could not cut out this piece.'))
+    img.src = photo.uri
+  })
+}

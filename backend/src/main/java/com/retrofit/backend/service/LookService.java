@@ -120,7 +120,7 @@ public class LookService {
     }
 
     /** Ce a recunoscut AI-ul → formularul unei piese (valori validate față de listele aplicației). */
-    private static WardrobeItemRequest toRequest(JsonNode p) {
+    static WardrobeItemRequest toRequest(JsonNode p) {
         String category = pick(p.path("category").asText(""), CATEGORIES, "Tops");
         List<String> fits = category.equals("Footwear") ? FOOTWEAR_STYLES
                 : category.equals("Accessories") ? ACCESSORY_TYPES : GARMENT_FITS;

@@ -32,7 +32,7 @@ const tabs = computed(() =>
 // Meniul butonului cu camera
 const sheetOpen = ref(false)
 const ACTIONS = [
-  { to: { path: '/item/new', query: { scan: '1' } }, icon: 'plus', title: 'Add a piece', text: 'Photograph it — AI fills in the details.' },
+  { to: '/add-pieces', icon: 'plus', title: 'Add pieces', text: 'One piece, or several in one photo — AI fills in the details.' },
   { to: '/buy-check', icon: 'bag', title: 'Should I buy it?', text: 'In the shop? Check it against your wardrobe.' },
   { to: '/recreate', icon: 'image', title: 'Recreate a look', text: 'A photo you like, rebuilt from your clothes.' },
   { to: '/today', icon: 'calendar', title: 'What to wear today', text: 'An outfit for today’s weather.' }

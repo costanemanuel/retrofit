@@ -200,6 +200,21 @@ export function scanToForm(scan) {
     };
 }
 
+/** O piesă găsită de „several pieces in one photo” (backend: QuickPiece) → formularul unei piese. */
+export function quickToForm(piece) {
+    return {
+        ...DEFAULT_FORM,
+        customName: piece.name,
+        category: piece.category,
+        color: piece.color,
+        fabric: piece.fabric,
+        pattern: piece.pattern,
+        fit: piece.fit,
+        season: piece.season || ALL_SEASON,
+        notes: '',
+    };
+}
+
 /** Prețul din formular (text) → număr sau null (gol / invalid = fără preț). */
 export function parsePrice(value) {
     const n = Number(String(value ?? '').replace(',', '.').trim());

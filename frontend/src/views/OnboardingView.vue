@@ -6,13 +6,19 @@
 // Alegerile se salvează cu PUT /api/users/me/onboarding și ajung la AI Stylist (în profilul din prompt).
 // La final (sau la "Skip") marcăm onboarding-ul ca terminat, ca ghidul să nu mai apară.
 // Aceeași pagină pe PC și pe telefon; are stilurile ei, ca să arate la fel în ambele interfețe.
+//
+// Pornire rapidă (ca nimeni să nu renunțe pentru că trebuie să-și fotografieze toată garderoba):
+//  - „Try a sample wardrobe”: primești o garderobă demo (piese marcate SAMPLE, se șterg dintr-o apăsare)
+//  - „Several pieces in one photo”: pui mai multe haine pe pat, o singură poză, AI-ul le găsește pe toate
+//    și decupează poza fiecăreia
+// Pe /add-pieces pagina arată doar pasul cu piesele (fără ghid), ca să adaugi haine oricând.
 import { computed, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import AppIcon from '@/components/app/AppIcon.vue'
 import GarmentTile from '@/components/app/GarmentTile.vue'
 import { accountApi, wardrobeApi } from '@/api'
-import { choosePhotos, isTouchDevice, MAX_AT_ONCE } from '@/lib/photo'
-import { garmentIcon, parseColors, scanToForm } from '@/lib/wardrobe'
+import { choosePhoto, choosePhotos, cropPhoto, isTouchDevice, MAX_AT_ONCE } from '@/lib/photo'
+import { garmentIcon, parseColors, quickToForm, scanToForm } from '@/lib/wardrobe'
 import { auth, setUser } from '@/stores/auth'
 
 const STYLES = [
@@ -34,7 +40,9 @@ const OCCASIONS = [
 const GOAL = 3
 
 const router = useRouter()
-const step = ref(1)
+const route = useRoute()
+const addMode = route.name === 'add-pieces' // doar „Add pieces”, fără ghid
+const step = ref(addMode ? 3 : 1)
 const style = ref(auth.user?.preferredStyle || '')
 const occasions = ref([...(auth.user?.usualOccasions || [])])
 const pieces = ref(0)
@@ -150,7 +158,54 @@ async function removeAdded(piece) {
   }
 }
 
+// --- Mai multe piese într-o singură poză ---
+const groupScanning = ref(false)
+async function scanGroup() {
+  error.value = ''
+  const photo = await choosePhoto()
+  if (!photo) return
+  groupScanning.value = true
+  try {
+    const found = await wardrobeApi.scanMany({ mimeType: photo.mimeType, data: photo.data })
+    const entries = []
+    for (const piece of found) {
+      let own = photo
+      if (piece.box) {
+        try { own = await cropPhoto(photo, piece.box) } catch { own = photo }
+      }
+      entries.push({ key: nextKey++, photo: own, status: 'ready', form: quickToForm(piece), error: '' })
+    }
+    queue.value = [...queue.value, ...entries]
+  } catch (e) {
+    error.value = e.message || 'Could not find the pieces in this photo.'
+  } finally {
+    groupScanning.value = false
+  }
+}
+
+// --- Garderoba demo ---
+const sampleAdded = ref(0)
+async function trySample() {
+  error.value = ''
+  saving.value = true
+  try {
+    const res = await wardrobeApi.addSample()
+    sampleAdded.value = res.added || 0
+    await wardrobeApi.list().then((list) => (pieces.value = list.length)).catch(() => {})
+    if (addMode) router.replace('/wardrobe')
+    else step.value = 4
+  } catch (e) {
+    error.value = e.message || 'Could not add the sample wardrobe.'
+  } finally {
+    saving.value = false
+  }
+}
+
 async function finish(target) {
+  if (addMode) {
+    router.replace(target === '/' ? '/wardrobe' : target)
+    return
+  }
   saving.value = true
   try {
     setUser(await accountApi.onboarding({ completed: true }))
@@ -169,9 +224,10 @@ async function finish(target) {
     <div class="top">
       <span class="brand">RetroFit</span>
       <div class="dots" aria-hidden="true">
-        <span v-for="n in 4" :key="n" :class="['dot', { on: n <= step }]"></span>
+        <template v-if="!addMode"><span v-for="n in 4" :key="n" :class="['dot', { on: n <= step }]"></span></template>
       </div>
-      <button v-if="step < 4" class="skip" type="button" :disabled="saving" @click="finish('/')">Skip</button>
+      <button v-if="addMode" class="skip" type="button" @click="router.back()">Close</button>
+      <button v-else-if="step < 4" class="skip" type="button" :disabled="saving" @click="finish('/')">Skip</button>
     </div>
 
     <Transition name="ob" mode="out-in">
@@ -184,6 +240,8 @@ async function finish(target) {
           In two minutes we'll set up your digital wardrobe, so your personal stylist can dress you from the clothes you already own.
         </p>
         <button class="primary" type="button" @click="step = 2">Let's begin</button>
+        <button class="ghost" type="button" :disabled="saving" @click="trySample">{{ saving ? 'Adding…' : 'Just exploring? Try a sample wardrobe' }}</button>
+        <p v-if="error" class="error">{{ error }}</p>
       </section>
 
       <!-- 2. Stil și ocazii -->
@@ -221,22 +279,41 @@ async function finish(target) {
 
       <!-- 3. Primele piese -->
       <section v-else-if="step === 3" key="3" class="card">
-        <p class="kicker">Step 2 of 2 · Your first pieces</p>
-        <h1 class="title small">Add {{ GOAL }} pieces to start.</h1>
-        <p class="lead">
-          {{ touch ? 'Take a photo of a piece' : 'Choose a photo of a piece' }} — the AI recognises it and fills in the details. One tap to add it.
-        </p>
+        <template v-if="addMode">
+          <p class="kicker">Your wardrobe</p>
+          <h1 class="title small">Add your pieces.</h1>
+          <p class="lead">Photograph one piece at a time, or lay several on the bed and take one photo — the AI finds each piece and fills in the details.</p>
+        </template>
+        <template v-else>
+          <p class="kicker">Step 2 of 2 · Your first pieces</p>
+          <h1 class="title small">Add {{ GOAL }} pieces to start.</h1>
+          <p class="lead">
+            {{ touch ? 'Take a photo of a piece' : 'Choose a photo of a piece' }} — the AI recognises it and fills in the details. One tap to add it.
+          </p>
 
-        <div class="progress">
-          <span v-for="n in GOAL" :key="n" :class="['bar', { on: n <= progress }]"></span>
-          <span class="progress-text">{{ progress }}/{{ GOAL }}</span>
+          <div class="progress">
+            <span v-for="n in GOAL" :key="n" :class="['bar', { on: n <= progress }]"></span>
+            <span class="progress-text">{{ progress }}/{{ GOAL }}</span>
+          </div>
+        </template>
+
+        <!-- două feluri de a adăuga: o poză per piesă, sau mai multe piese într-o singură poză -->
+        <div class="add-ways">
+          <button class="scan-btn" type="button" :disabled="busyScanning || groupScanning" @click="scanMany">
+            <AppIcon :name="touch ? 'camera' : 'image'" :size="20" />
+            <span class="way-text">
+              <span>{{ busyScanning ? 'Scanning…' : 'One photo per piece' }}</span>
+              <small>Up to {{ MAX_AT_ONCE }} photos at once</small>
+            </span>
+          </button>
+          <button class="scan-btn alt" type="button" :disabled="busyScanning || groupScanning" @click="scanGroup">
+            <AppIcon name="sparkle" :size="20" />
+            <span class="way-text">
+              <span>{{ groupScanning ? 'Finding the pieces…' : 'Several pieces, one photo' }}</span>
+              <small>Lay them out, take one photo</small>
+            </span>
+          </button>
         </div>
-
-        <button class="scan-btn" type="button" :disabled="busyScanning" @click="scanMany">
-          <AppIcon :name="touch ? 'camera' : 'image'" :size="20" />
-          {{ busyScanning ? 'Scanning…' : queue.length || added.length ? 'Scan more pieces' : touch ? 'Scan your pieces with AI' : 'Choose photos to scan' }}
-        </button>
-        <p class="tip">Tip: you can select up to {{ MAX_AT_ONCE }} photos at once{{ touch ? ' from the gallery' : ' (Ctrl / Shift + click)' }}.</p>
 
         <!-- Pozele în lucru: fiecare devine un card cu ce a recunoscut AI-ul -->
         <div v-if="queue.length" class="results">
@@ -289,8 +366,20 @@ async function finish(target) {
           </div>
         </div>
 
+        <!-- nu ai hainele la îndemână? încerci aplicația cu o garderobă demo -->
+        <div v-if="!added.length && !queue.length" class="sample-offer">
+          <div class="sample-text">
+            <span class="sample-title">No time right now?</span>
+            <span class="sample-sub">Try RetroFIT with a sample wardrobe of 26 classic pieces. They're marked SAMPLE and you can remove them with one tap.</span>
+          </div>
+          <button class="ghost sample-btn" type="button" :disabled="saving" @click="trySample">{{ saving ? 'Adding…' : 'Try a sample wardrobe' }}</button>
+        </div>
+
         <p v-if="error" class="error">{{ error }}</p>
-        <div class="actions">
+        <div v-if="addMode" class="actions">
+          <button class="primary" type="button" @click="finish('/wardrobe')">Done</button>
+        </div>
+        <div v-else class="actions">
           <button class="ghost" type="button" @click="step = 4">{{ progress >= GOAL ? 'Back' : 'I\'ll add them later' }}</button>
           <button class="primary" type="button" :disabled="progress < GOAL" @click="step = 4">Continue</button>
         </div>
@@ -302,7 +391,8 @@ async function finish(target) {
         <p class="kicker">All set</p>
         <h1 class="title">Your atelier is ready.</h1>
         <p class="lead">
-          {{ pieces ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} in your wardrobe.` : 'Add pieces whenever you like.' }}
+          <template v-if="sampleAdded">Your sample wardrobe is ready: {{ sampleAdded }} pieces, marked SAMPLE. Add your own clothes whenever you like, then remove the samples from your wardrobe.</template>
+          <template v-else>{{ pieces ? `${pieces} ${pieces === 1 ? 'piece' : 'pieces'} in your wardrobe.` : 'Add pieces whenever you like.' }}</template>
           Ask your stylist for a first outfit — it already knows your style and your clothes.
         </p>
         <button class="primary" type="button" :disabled="saving" @click="finish('/stylist')">Ask the stylist for an outfit</button>
@@ -484,5 +574,21 @@ async function finish(target) {
   .onboarding { min-height: calc(100vh - 80px); padding-top: 40px; }
   .card { padding: 40px 44px; }
   .styles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* pornire rapidă */
+.add-ways { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.add-ways .scan-btn { margin: 0; justify-content: flex-start; text-align: left; gap: 12px; padding-top: 12px; padding-bottom: 12px; height: auto; min-height: 64px; }
+.add-ways .scan-btn.alt { background: #fbf8f3; color: #1b2d1e; border: 1px solid rgba(27, 45, 30, 0.25); }
+.way-text { display: flex; flex-direction: column; gap: 2px; line-height: 1.25; }
+.way-text small { font-size: 11.5px; font-weight: 500; letter-spacing: 0; text-transform: none; opacity: 0.75; }
+.sample-offer { display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 16px; border-radius: 18px; border: 1px dashed rgba(27, 45, 30, 0.3); background: rgba(251, 248, 243, 0.7); }
+.sample-text { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.sample-title { font-family: 'Playfair Display', Georgia, serif; font-weight: 600; font-size: 17px; color: #1b2d1e; }
+.sample-sub { font-size: 13px; line-height: 1.45; }
+.sample-btn { flex-shrink: 0; margin: 0; }
+@media (max-width: 560px) {
+  .add-ways { grid-template-columns: 1fr; }
+  .sample-offer { flex-direction: column; align-items: stretch; }
 }
 </style>
