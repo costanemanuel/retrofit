@@ -1,0 +1,13 @@
+# Secrets — never upload these
+.env
+**/.env
+**/.env.local
+**/.env.*.local
+
+# Build output and dependencies
+node_modules/
+**/node_modules/
+backend/target/
+frontend/dist/
+mobile/.expo/
+mobile/dist/

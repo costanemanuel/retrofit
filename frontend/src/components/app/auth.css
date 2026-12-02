@@ -1,0 +1,45 @@
+/* Butonul verde și caseta de eroare din paginile de login (ca AuthButton / AuthError din aplicație). */
+.m-app .auth-btn {
+  height: 56px;
+  margin-top: 6px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #2e4733, var(--ink));
+  box-shadow: 0 8px 22px rgba(27, 45, 30, 0.28);
+  color: var(--on-ink);
+  font-weight: 600;
+  font-size: 14px;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.15s, opacity 0.15s;
+}
+.m-app .auth-btn:hover:not(:disabled) { transform: translateY(-1px); }
+.m-app .auth-btn:disabled { opacity: 0.85; cursor: default; }
+.m-app .auth-error {
+  margin: 0;
+  border-left: 3px solid var(--danger);
+  background: rgba(154, 52, 38, 0.08);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-weight: 500;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--danger);
+}
+.m-app .auth-note {
+  margin: 0;
+  border-left: 3px solid var(--gold);
+  background: rgba(216, 184, 124, 0.15);
+  border-radius: 10px;
+  padding: 12px 14px;
+  font-size: 14px;
+  color: var(--text);
+}
+.m-app .auth-switch { font-size: 14.5px; color: var(--muted); }
+.m-app .auth-switch a { font-weight: 600; color: var(--ink); }
+.m-app .forgot-link { align-self: flex-end; margin-top: -10px; font-weight: 500; font-size: 13px; color: var(--ink); }
+.m-app a.auth-btn { text-decoration: none; }

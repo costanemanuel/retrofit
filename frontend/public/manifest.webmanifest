@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "RetroFIT",
+  "short_name": "RetroFIT",
+  "description": "Your digital wardrobe with a stylist inside: what to wear today, should you buy it, and an AI stylist that knows your clothes.",
+  "lang": "en",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F4EEE4",
+  "theme_color": "#F4EEE4",
+  "categories": ["lifestyle", "shopping"],
+  "icons": [
+    { "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

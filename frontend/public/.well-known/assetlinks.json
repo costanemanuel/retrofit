@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.costanemanuel.retrofit",
+        "sha256_cert_fingerprints": ["D4:29:C0:90:AB:9B:67:81:68:F4:DE:F0:BC:54:E7:F0:DF:3B:FF:78:10:F4:D1:11:1B:B1:7A:DD:37:3E:4E:03"]
+      }
+    }]

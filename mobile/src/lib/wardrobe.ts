@@ -1,0 +1,223 @@
+import type { IconName } from '../components/Icon';
+import type { ScanResult, WardrobeItem, WardrobePayload } from './types';
+
+/**
+ * The exact option lists from the website (MyWardrobeView.vue),
+ * so a piece added on the phone looks identical on the website and vice versa.
+ */
+
+export const CATEGORIES: { value: string; label: string; icon: IconName }[] = [
+  { value: 'Tops', label: 'Tops', icon: 'shirt' },
+  { value: 'Tailoring', label: 'Tailoring', icon: 'blazer' },
+  { value: 'Outerwear', label: 'Outerwear', icon: 'coat' },
+  { value: 'Bottoms', label: 'Bottoms', icon: 'trousers' },
+  { value: 'Activewear', label: 'Activewear & Lounge', icon: 'hoodie' },
+  { value: 'Footwear', label: 'Footwear', icon: 'shoe' },
+  { value: 'Accessories', label: 'Accessories', icon: 'watch' },
+  { value: 'One-pieces', label: 'One-pieces', icon: 'onepiece' },
+];
+
+export const PALETTE = [
+  { name: 'Cream', hex: '#F3EAD9' },
+  { name: 'Ivory White', hex: '#FAFAFA' },
+  { name: 'Sand Beige', hex: '#D8C8B0' },
+  { name: 'Camel', hex: '#C19A6B' },
+  { name: 'Taupe', hex: '#8B7D6B' },
+  { name: 'Espresso Brown', hex: '#3B281E' },
+  { name: 'Chocolate Brown', hex: '#5C3A21' },
+  { name: 'Olive', hex: '#4A5D23' },
+  { name: 'Sage Green', hex: '#7A8B74' },
+  { name: 'Forest Green', hex: '#1B2D1E' },
+  { name: 'Navy', hex: '#1B2A4A' },
+  { name: 'Slate Blue', hex: '#536878' },
+  { name: 'Light Blue', hex: '#AFC4D6' },
+  { name: 'Charcoal', hex: '#36454F' },
+  { name: 'Heather Grey', hex: '#9AA0A6' },
+  { name: 'Burgundy', hex: '#631D28' },
+  { name: 'Terracotta', hex: '#A44A3F' },
+  { name: 'Mustard Ochre', hex: '#C49133' },
+  { name: 'Black', hex: '#1A1A1A' },
+];
+
+export const FABRICS = [
+  'Wool', 'Cashmere', 'Merino Wool', 'Cotton', 'Cotton-Elastane Blend', 'Heavyweight Cotton / Fleece',
+  'French Terry', 'Polyester / Dry-Fit', 'Performance / Technical Knit', 'Linen', 'Tweed', 'Flannel',
+  'Denim', 'Corduroy', 'Leather', 'Suede', 'Silk', 'Stainless Steel / Metal', 'Canvas',
+];
+
+export const PATTERNS = ['Solid', 'Pinstripe', 'Striped', 'Checked', 'Herringbone', 'Houndstooth', 'Floral'];
+
+export const GARMENT_FITS = [
+  'Slim', 'Regular', 'Relaxed', 'Loose', 'Oversized', 'Boxy', 'Straight', 'Wide Leg', 'Barrel', 'Balloon', 'Skinny', 'Tapered',
+].map((f) => `${f} Fit`);
+
+export const FOOTWEAR_STYLES = [
+  'Penny Loafers', 'Tassel Loafers', 'Horsebit Loafers', 'Oxford / Dress Shoes', 'Derby / Brogues', 'Chelsea Boots',
+  'Chukka / Desert Boots', 'Minimalist Leather Sneakers', 'Retro / Athletic Sneakers', 'Running / Gym Trainers',
+];
+
+export const ACCESSORY_TYPES = [
+  'Dress Watch (Strap)', 'Classic Watch (Bracelet)', 'Sport / Smartwatch', 'Classic Belt', 'Braided / Casual Belt', 'Gloves',
+  'Driving Gloves', 'Necktie / Bowtie', 'Pocket Square', 'Scarf / Winter Muffler', 'Classic Sunglasses',
+  'Briefcase / Weekender Bag', 'Cardholder / Wallet', 'Hat / Flat Cap',
+];
+
+export const SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'];
+export const ALL_SEASON = 'All-Season';
+
+/** Footwear and accessories use a "style/type" list instead of a garment fit. */
+export function fitOptionsFor(category: string) {
+  if (category === 'Footwear') return { label: 'Style', options: FOOTWEAR_STYLES };
+  if (category === 'Accessories') return { label: 'Type', options: ACCESSORY_TYPES };
+  return { label: 'Fit', options: GARMENT_FITS };
+}
+
+export function categoryLabel(value?: string | null) {
+  return CATEGORIES.find((c) => c.value === value)?.label ?? value ?? '';
+}
+
+/* ---------- colors are stored as text: "Cream (#F3EAD9) + Navy (#1B2A4A)" ---------- */
+
+export type Swatch = { name: string; hex: string };
+
+export function parseColors(value?: string | null): Swatch[] {
+  if (!value) return [];
+  return value
+    .split(' + ')
+    .map((part) => {
+      const m = part.trim().match(/^(.*)\s\((#[0-9A-Fa-f]{3,8})\)$/);
+      if (m) return { name: m[1].trim(), hex: m[2] };
+      const known = PALETTE.find((p) => p.name.toLowerCase() === part.trim().toLowerCase());
+      return known ?? { name: part.trim(), hex: '#BFB3A0' };
+    })
+    .filter((s) => s.name);
+}
+
+export function formatColors(swatches: Swatch[]) {
+  return swatches.map((s) => `${s.name} (${s.hex})`).join(' + ');
+}
+
+/* ---------- seasons are stored as "All-Season" or "Autumn, Winter" ---------- */
+
+export function parseSeasons(value?: string | null): string[] {
+  if (!value || value === ALL_SEASON) return [];
+  return value.split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+export function formatSeasons(selected: string[]) {
+  if (selected.length === 0 || selected.length === SEASONS.length) return ALL_SEASON;
+  return SEASONS.filter((s) => selected.includes(s)).join(', ');
+}
+
+export function matchesSeason(item: WardrobeItem, season: string | null) {
+  if (!season) return true;
+  const value = item.season || ALL_SEASON;
+  return value === ALL_SEASON || parseSeasons(value).includes(season);
+}
+
+/* ---------- helpers to read an item (effective* = value inherited from the catalogue garment) ---------- */
+
+export const itemName = (i: WardrobeItem) => i.effectiveName || i.customName || 'Untitled piece';
+export const itemCategory = (i: WardrobeItem) => i.effectiveCategory || i.category || '';
+export const itemColor = (i: WardrobeItem) => i.effectiveColor || i.color || '';
+export const itemFabric = (i: WardrobeItem) => i.effectiveFabric || i.fabric || '';
+export const itemPattern = (i: WardrobeItem) => i.effectivePattern || i.pattern || '';
+
+/**
+ * Short line that tells two similar pieces apart, e.g. "Slim · Denim" vs "Wide Leg · Denim".
+ * Name + color alone are not enough when you own two white jeans.
+ */
+export function itemDetails(i: WardrobeItem) {
+  const pattern = itemPattern(i);
+  return [i.fit?.replace(/ Fit$/, ''), itemFabric(i), pattern && pattern !== 'Solid' ? pattern : '']
+    .filter(Boolean)
+    .join(' · ');
+}
+
+export const DEFAULT_FORM: WardrobePayload = {
+  customName: '',
+  category: 'Bottoms',
+  color: 'Cream (#F3EAD9)',
+  fabric: 'Wool',
+  pattern: 'Solid',
+  fit: 'Relaxed Fit',
+  season: ALL_SEASON,
+  notes: '',
+  garmentId: null,
+};
+
+export function itemToForm(i: WardrobeItem): WardrobePayload {
+  return {
+    customName: i.customName || i.effectiveName || '',
+    category: i.category || i.effectiveCategory || DEFAULT_FORM.category,
+    color: i.color || i.effectiveColor || DEFAULT_FORM.color,
+    fabric: i.fabric || i.effectiveFabric || DEFAULT_FORM.fabric,
+    pattern: i.pattern || i.effectivePattern || DEFAULT_FORM.pattern,
+    fit: i.fit || DEFAULT_FORM.fit,
+    season: i.season || ALL_SEASON,
+    notes: i.notes || '',
+    garmentId: i.garmentId ?? null,
+  };
+}
+
+/* ---------- which drawing to show for a piece ---------- */
+
+const ACCESSORY_ICONS: [RegExp, IconName][] = [
+  [/watch/i, 'watch'],
+  [/belt/i, 'belt'],
+  [/glove/i, 'glove'],
+  [/tie|bowtie/i, 'tie'],
+  [/pocket square/i, 'pocketsquare'],
+  [/scarf|muffler/i, 'scarf'],
+  [/sunglass|glasses/i, 'sunglasses'],
+  [/wallet|cardholder/i, 'wallet'],
+  [/hat|cap\b|fedora|beanie/i, 'hat'],
+  [/bag|briefcase|weekender|tote/i, 'bag'],
+];
+
+/** Picks the icon from the category, then refines it using the style/type and the name. */
+export function garmentIcon(category?: string | null, fit?: string | null, name?: string | null): IconName {
+  const text = `${fit ?? ''} ${name ?? ''}`;
+  switch (category) {
+    case 'Tops':
+      return 'shirt';
+    case 'Tailoring':
+      return 'blazer';
+    case 'Outerwear':
+      return 'coat';
+    case 'Bottoms':
+      return 'trousers';
+    case 'Activewear':
+      return 'hoodie';
+    case 'One-pieces':
+      return 'onepiece';
+    case 'Footwear':
+      if (/sneaker|trainer|running/i.test(text)) return 'sneaker';
+      if (/boot/i.test(text)) return 'boot';
+      return 'shoe';
+    case 'Accessories':
+      return ACCESSORY_ICONS.find(([re]) => re.test(text))?.[1] ?? 'bag';
+    default:
+      return ACCESSORY_ICONS.find(([re]) => re.test(text))?.[1] ?? 'hanger';
+  }
+}
+
+export const itemIcon = (i: WardrobeItem) => garmentIcon(itemCategory(i), i.fit, itemName(i));
+
+/** Turns the AI scan into the form's values (colors get their hex from our palette). */
+export function scanToForm(scan: ScanResult): WardrobePayload {
+  const swatches = scan.colors
+    .map((name) => PALETTE.find((p) => p.name === name))
+    .filter((p): p is Swatch => !!p);
+  return {
+    ...DEFAULT_FORM,
+    customName: scan.name,
+    category: scan.category,
+    color: formatColors(swatches.length ? swatches : [PALETTE[0]]),
+    fabric: scan.fabric,
+    pattern: scan.pattern,
+    fit: scan.fit,
+    season: formatSeasons(scan.seasons),
+    notes: scan.notes,
+  };
+}
