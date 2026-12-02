@@ -19,13 +19,20 @@ Photograph the clothes you own. RetroFIT tells you what to wear today, whether a
   <img src="docs/screenshots/mobile-09-recreate-a-look.jpg" width="200" alt="Recreate a look" />
 </p>
 
+## Start in 10 seconds
+
+No need to photograph your whole wardrobe before you can try it:
+
+- **Try a sample wardrobe:** one tap adds 26 classic pieces, so every feature works right away. They're marked **SAMPLE** and one tap removes them all, so they never mix with your own clothes.
+- **Several pieces, one photo:** lay a few clothes on the bed and take one photo. The AI finds each piece, fills in its details and cuts out its own photo.
+
 ## What it does
 
 - **What to wear today:** an outfit from your own clothes, picked for today's weather where you are, the colour rules and what you haven't worn lately. "Another one" gives a different combination, and "I wore this" logs it to your journal.
 - **Should I buy it?:** photograph a piece in the shop before you pay. RetroFIT checks it against your wardrobe for duplicates, counts how many new outfits it creates, runs it through the rules of fashion and suggests the best colour for it, plus the real cost per wear. Pieces you're not sure about go to a **wishlist**.
 - **Recreate a look:** send a photo of an outfit you like (Pinterest, Instagram, a shop window). Each piece in it is matched to your own wardrobe, and you see exactly what's missing.
 - **AI stylist:** a chat that knows your wardrobe and your outfit journal. You can type or send a **voice message in any language**, attach a photo, and have answers read aloud.
-- **Your wardrobe:** add a piece by photographing it, and AI fills in the name, category, colours, fabric and fit. You can track prices, mark pieces as in the laundry, keep an outfit journal, see **Insights** (what you really wear, cost per wear, what to let go) and get a capsule audit.
+- **Your wardrobe:** add pieces by photographing them (one at a time, or several in one photo), and AI fills in the name, category, colours, fabric and fit. You can track prices, mark pieces as in the laundry, keep an outfit journal, see **Insights** (what you really wear, cost per wear, what to let go) and get a capsule audit.
 - **The style guide:** the Rules of Fashion, Colour Theory and Tips, written as a short handbook.
 
 <p align="center">
@@ -67,7 +74,7 @@ You can sign in with Google or with an email and password.
 | Database | PostgreSQL on Neon (online), MySQL locally |
 | Frontend | Vue 3 + Vite, one codebase with separate phone and desktop layouts |
 | Android app | Trusted Web Activity built with PWABuilder: the web app runs full-screen as an installed app |
-| AI | Google Gemini for the stylist chat, recognising clothes in photos (adding a piece, Should I buy it?, Recreate a look) and voice transcription |
+| AI | Google Gemini for the stylist chat, recognising clothes in photos (adding pieces, several at once with their position in the photo, Should I buy it?, Recreate a look) and voice transcription |
 | Other services | Open-Meteo (weather), Google Sign-In, Brevo (password reset emails) |
 | Hosting | Render (backend), Vercel (frontend) |
 
